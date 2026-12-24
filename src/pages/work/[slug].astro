@@ -1,0 +1,83 @@
+---
+import { getImage } from 'astro:assets';
+import 'photoswipe/style.css';
+import Base from '../../layouts/Base.astro';
+import { getProjects, link, type Project } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+const { project } = Astro.props as { project: Project };
+
+// Smaller sizes are made here. The largest is the uploaded file itself, which the
+// upload page has already resized, so it is never compressed twice.
+const SIZES = [640, 1280];
+const photos = await Promise.all(
+  project.photos.map(async ({ src, caption }) => {
+    const smaller = await Promise.all(
+      SIZES.filter((w) => w < src.width).map(async (width) => ({
+        width,
+        url: (await getImage({ src, width, format: 'webp', quality: 82 })).src,
+      })),
+    );
+    const srcset = [...smaller, { width: src.width, url: src.src }]
+      .map(({ url, width }) => `${url} ${width}w`)
+      .join(', ');
+    return { src, caption, srcset, full: src.src };
+  }),
+);
+---
+
+<Base title={project.title} description={project.description}>
+  <header class="bar"><a href={link('#pond')}>← Back to the pond</a></header>
+  <main>
+    <h1>{project.title}</h1>
+    {project.year && <p class="year">{project.year}</p>}
+    {project.description && <p class="description">{project.description}</p>}
+    <div class="gallery" id="gallery">
+      {
+        photos.map((p, i) => (
+          <figure style={`--ratio: ${p.src.width / p.src.height}`}>
+            <a href={p.full} data-pswp-width={p.src.width} data-pswp-height={p.src.height} data-pswp-srcset={p.srcset}>
+              <img
+                src={p.full}
+                srcset={p.srcset}
+                sizes="(min-width: 50rem) 45vw, 94vw"
+                width={p.src.width}
+                height={p.src.height}
+                alt={p.caption ?? `${project.title}, photo ${i + 1} of ${photos.length}`}
+                loading={i < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </a>
+            {p.caption && <figcaption>{p.caption}</figcaption>}
+          </figure>
+        ))
+      }
+    </div>
+  </main>
+</Base>
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  const lightbox = new PhotoSwipeLightbox({
+    gallery: '#gallery',
+    children: 'a',
+    pswpModule: () => import('photoswipe'),
+  });
+  lightbox.init();
+</script>
+
+<style>
+  .bar, main { max-width: 84rem; margin: 0 auto; padding: 1.25rem; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin: 0.5rem 0 0.25rem; }
+  .year { margin: 0; color: var(--ink-soft); }
+  .description { max-width: 38rem; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2rem; }
+  /* Rows of equal height that keep every photo's own shape, uncropped. */
+  figure { margin: 0; flex: calc(var(--ratio) * 10) 1 calc(var(--ratio) * 17rem); max-width: calc(var(--ratio) * 34rem); }
+  figure a { display: block; }
+  figure img { display: block; width: 100%; }
+  figcaption { font-size: 1rem; font-style: italic; color: var(--ink-soft); padding: 0.4rem 0.1rem 0; }
+</style>

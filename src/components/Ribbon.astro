@@ -1,0 +1,52 @@
+---
+/**
+ * The painted ribbon with a name on it. The name is live text that follows the
+ * ribbon's curve and shrinks to fit, so any name works.
+ */
+import wideImage from '../assets/pond/ribbon-wide.webp';
+import compactImage from '../assets/pond/ribbon-compact.webp';
+
+interface Props {
+  name: string;
+  /** "fit" is the arched ribbon on wide screens and the short one on phones. */
+  shape?: 'fit' | 'compact';
+}
+const { name, shape = 'fit' } = Astro.props;
+
+// Rough letter widths in Fondamento Italic, as a share of the font size.
+const widthOf = (c: string) =>
+  /[iljtfr'’.,\-\s]/.test(c) ? 0.31 : /[mwMW&]/.test(c) ? 0.8 : /[A-ZÀ-Þ]/.test(c) ? 0.62 : 0.48;
+const ems = [...name].reduce((sum, c) => sum + widthOf(c), 0);
+const size = (room: number, max: number) => Math.min(max, room / ems).toFixed(1);
+
+const shapes = [
+  { key: 'wide', box: '0 0 1700 560', path: 'M280 226 Q850 30 1420 226', size: size(980, 122) },
+  { key: 'compact', box: '0 0 900 280', path: 'M112 112 Q450 192 788 112', size: size(575, 94) },
+].filter((s) => shape === 'fit' || s.key === 'compact');
+const id = `ribbon-${shape}`;
+---
+
+<span class:list={['ribbon', shape]} style={`--wide: url(${wideImage.src}); --compact: url(${compactImage.src})`}>
+  <span class="visually-hidden">{name}</span>
+  {shapes.map((s) => (
+    <svg class={s.key} viewBox={s.box} aria-hidden="true">
+      <path id={`${id}-${s.key}`} d={s.path} fill="none" />
+      <text font-size={s.size} text-anchor="middle" dominant-baseline="central">
+        <textPath href={`#${id}-${s.key}`} startOffset="50%">{name}</textPath>
+      </text>
+    </svg>
+  ))}
+</span>
+
+<style>
+  .ribbon, svg { display: block; }
+  svg { width: 100%; height: auto; background: center / 100% 100% no-repeat; overflow: visible; }
+  .wide { background-image: var(--wide); }
+  .compact:not(span) { background-image: var(--compact); }
+  .fit .compact { display: none; }
+  text { font-family: var(--script); font-style: italic; fill: var(--ribbon-ink); }
+  @media (max-width: 46rem), (max-height: 28rem) {
+    .fit .wide { display: none; }
+    .fit .compact { display: block; }
+  }
+</style>

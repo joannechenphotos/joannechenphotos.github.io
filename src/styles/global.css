@@ -1,0 +1,33 @@
+@import '@fontsource/fondamento/400-italic.css';
+@import '@fontsource/eb-garamond/400.css';
+@import '@fontsource/eb-garamond/400-italic.css';
+@import '@fontsource/eb-garamond/500-italic.css';
+
+/* Colors are sampled from the painting. */
+:root {
+  --paper: #faf7f0;
+  --paper-deep: #ece6d8;
+  --ink: #28304f;
+  --ink-soft: #545b78;
+  --lily: #a63a63;
+  --pond: #3d5f8f;
+  --pond-deep: #26395f;
+  --leaf: #2f6b52;
+  --body: 'EB Garamond', Garamond, Georgia, serif;
+  --display: var(--body);
+  --script: 'Fondamento', 'Apple Chancery', 'Monotype Corsiva', cursive; /* the ribbon only */
+  --ribbon-ink: #26337a;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 1.1875rem/1.55 var(--body); }
+img { max-width: 100%; height: auto; }
+h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; text-wrap: balance; }
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--lily); outline-offset: 4px; border-radius: 4px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+/* The welcome window covers the pond, so the pond must not move behind it */
+html:has(.welcome[open]) { overflow: hidden; }

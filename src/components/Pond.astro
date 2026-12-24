@@ -1,0 +1,100 @@
+---
+import { Image } from 'astro:assets';
+import Ribbon from './Ribbon.astro';
+import { getProjects, getWelcome, link } from '../lib/projects';
+import { lilyFor } from '../lib/lilies';
+import spots from '../data/pond.json';
+import painting from '../assets/pond/pond.webp';
+import small from '../assets/pond/pond-small.webp';
+
+const { name } = await getWelcome();
+const all = await getProjects();
+// Phones: two staggered columns that grow downward, a screenful at a time. The
+// order inside each screenful is shuffled so a few flowers still look scattered.
+const SHUFFLE = [3, 1, 5, 0, 4, 2, 6];
+function phoneSpot(i: number) {
+  const row = Math.floor(i / 7) * 7 + SHUFFLE[i % 7];
+  return { x: (row % 2 ? 71 : 29) + [0, 3, -4, -2, 4, 1, -3][row % 7], row };
+}
+// Once every spot is taken, the newest projects float and the rest stay in the list.
+const start = Math.max(0, all.length - spots.length);
+const flowers = all.slice(start).map((project, i) => ({
+  project,
+  lily: lilyFor(project.flower, start + i),
+  desk: spots[i],
+  phone: phoneSpot(i),
+}));
+// Flowers farther up the pond are farther away, so they are smaller.
+const depth = (y: number) => (0.52 + (y / 100) * 0.58).toFixed(3);
+---
+
+<section class="pond" id="pond" aria-label="Projects" style={`--small: url(${small.src}); --rows: ${Math.max(0, ...flowers.map((f) => f.phone.row)) + 1}`}>
+  <Image class="painting" src={painting} alt="" format="webp" widths={[1200, 1900, 2600]} width={1900} sizes="max(100vw, 104svh)" quality={72} loading="eager" />
+  <header>
+    <button class="mini" commandfor="welcome" command="show-modal" title={`About ${name}`}><span class="visually-hidden">About </span><Ribbon name={name} shape="compact" /></button>
+    <nav aria-label="Site">
+      <a href={link('work/')}>All projects</a>
+    </nav>
+  </header>
+  <ul class="flowers">
+    {flowers.map(({ project, lily, desk, phone }) => (
+      <li class:list={{ low: desk.y > 72 }} style={`--x:${desk.x}%;--y:${desk.y}%;--s:${depth(desk.y)};--px:${phone.x}%;--row:${phone.row};--z:${Math.round(desk.y)}`}>
+        <a href={link(`work/${project.slug}/`)}>
+          <Image src={lily} alt="" width={320} loading="eager" />
+          <span class="label">{project.title}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  {flowers.length === 0 && <p class="empty">The first flower is about to bloom.</p>}
+</section>
+
+<style>
+  .pond { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; isolation: isolate;
+    /* a small copy shows until the full painting has loaded */
+    background: var(--pond) var(--small) 50% 72% / cover; }
+  .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; z-index: -1; }
+  header {
+    position: absolute; inset: 0 0 auto; z-index: 200; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: 0.6rem clamp(0.8rem, 2.4vw, 1.8rem) 2.4rem; color: #fff9ea; background: linear-gradient(rgb(22 34 66 / 0.62), rgb(22 34 66 / 0));
+    pointer-events: none;
+  }
+  header button { pointer-events: auto; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
+  .mini { width: 13rem; filter: drop-shadow(0 3px 5px rgb(20 30 60 / 0.4)); transition: transform 0.25s; }
+  .mini:hover { transform: scale(1.04); }
+  /* It becomes the big ribbon while the welcome window is open */
+  :global(html:has(.welcome[open])) .mini { visibility: hidden; }
+  nav a { pointer-events: auto; text-decoration: none; padding: 0.3rem 0; line-height: 1.55; border-bottom: 1px solid rgb(255 249 234 / 0.55); }
+  nav a:hover { border-color: currentColor; }
+  .flowers { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+  li { position: absolute; left: var(--x); top: var(--y); z-index: var(--z); width: calc(clamp(5.2rem, 8.64vw, 8.8rem) * var(--s)); transform: translate(-50%, -50%); }
+  li:hover, li:focus-within { z-index: 150; }
+  li a { display: block; position: relative; text-decoration: none; outline: none; }
+  li a:focus-visible img { filter: drop-shadow(0 0 3px #fff9ea) drop-shadow(0 0 10px #fff9ea); }
+  li img { display: block; width: 100%; height: auto; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  li a:hover img, li a:focus-visible img { transform: scale(1.09) translateY(-3%); }
+  .label {
+    position: absolute; left: 50%; top: calc(100% + 0.25rem); transform: translate(-50%, -0.3rem); width: max-content; max-width: 13rem;
+    padding: 0.15rem 0.75rem 0.25rem; background: var(--paper); color: var(--ink); font-style: italic; text-align: center; line-height: 1.25;
+    box-shadow: 0 2px 8px rgb(20 30 60 / 0.35); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none;
+  }
+  li a:hover .label, li a:focus-visible .label { opacity: 1; transform: translate(-50%, 0); }
+  /* Near the bottom edge the name goes above the flower instead */
+  @media (min-width: 46.01rem) {
+    .low .label { top: auto; bottom: calc(100% + 0.25rem); }
+  }
+  .empty { position: absolute; inset: auto 0 45%; text-align: center; color: #fff9ea; font-size: 1.4rem; text-shadow: 0 1px 10px rgb(20 30 60 / 0.8); }
+
+  /* Touch screens can't hover, so names always show */
+  @media (hover: none) {
+    .label { opacity: 1; transform: translate(-50%, 0); font-size: 1rem; max-width: 9.6rem; padding: 0.05rem 0.55rem 0.15rem; }
+  }
+  @media (max-width: 46rem) {
+    .pond { height: max(100svh, calc(var(--rows) * 5.9rem + 7rem)); }
+    li { left: var(--px); top: calc(7.6rem + var(--row) * 5.9rem); width: clamp(4.5rem, 20vw, 5.6rem); z-index: 1; }
+    header { padding-top: 0.5rem; }
+    .mini { width: 10.2rem; }
+    nav { font-size: 1.05rem; white-space: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { li img, .label, .mini { transition: none; } }
+</style>

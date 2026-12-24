@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { getProjects, link } from '../../lib/projects';
+
+const projects = (await getProjects()).reverse();
+---
+
+<Base title="All projects">
+  <header class="bar"><a href={link('#pond')}>← Back to the pond</a></header>
+  <main>
+    <h1>All projects</h1>
+    {projects.length === 0 && <p>The first project is on its way.</p>}
+    <ul>
+      {
+        projects.map((p) => (
+          <li>
+            <a href={link(`work/${p.slug}/`)}>
+              <Image src={p.photos[0].src} alt="" width={800} widths={[400, 800]} sizes="(min-width: 40rem) 22rem, 92vw" quality={78} />
+              <span class="title">{p.title}</span>
+              {p.year && <span class="year">{p.year}</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>
+
+<style>
+  .bar, main { max-width: 74rem; margin: 0 auto; padding: 1.25rem; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 0.5rem 0 1.5rem; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  li a { display: block; text-decoration: none; }
+  li img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .title { font-style: italic; font-size: 1.35rem; display: inline-block; margin-top: 0.6rem; }
+  .year { color: var(--ink-soft); margin-left: 0.6rem; }
+  li a:hover .title { text-decoration: underline; }
+</style>

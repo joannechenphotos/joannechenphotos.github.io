@@ -1,0 +1,161 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getWelcome } from '../lib/projects';
+import Icon from './Icon.astro';
+import Ribbon from './Ribbon.astro';
+import frame from '../assets/fine-art/frame.webp';
+import paperWide from '../assets/fine-art/paper-wide.webp';
+import paperTall from '../assets/fine-art/paper-tall.webp';
+import stroke from '../assets/fine-art/stroke.webp';
+import painting from '../assets/pond/pond.webp';
+
+const { name, summary, headshot, email, instagram, linkedin } = await getWelcome();
+const contacts = [
+  email && { icon: 'email' as const, label: `Email ${name}`, href: `mailto:${email}` },
+  instagram && { icon: 'instagram' as const, label: `${name} on Instagram`, href: instagram },
+  linkedin && { icon: 'linkedin' as const, label: `${name} on LinkedIn`, href: linkedin },
+].filter((c) => !!c);
+const text = summary.trim();
+const gilt = (await getImage({ src: frame, format: 'webp', width: 840, quality: 84 })).src;
+
+// How tall the window is, in units of its own text size, for each layout. The
+// text size is then chosen so the window fits on screen without scrolling. The
+// script below corrects any small error in this estimate.
+const lines = (perLine: number) => Math.ceil(text.length / perLine);
+const tall = 37.8 + 1.9 * lines(62);
+const tallPhone = 31.5 + 1.65 * lines(31);
+const tallSideways = 15.5 + 1.55 * lines(44);
+---
+
+<dialog
+  class="welcome" id="welcome" open aria-labelledby="welcome-name"
+  style={`--paper-wide: url(${paperWide.src}); --paper-tall: url(${paperTall.src}); --stroke: url(${stroke.src}); --tall: ${tall}; --tall-phone: ${tallPhone}; --tall-sideways: ${tallSideways}`}
+>
+  <div class="window">
+    <div class="paper"></div>
+    <h1 id="welcome-name" tabindex="-1" autofocus><Ribbon name={name} /></h1>
+    <div class="portrait">
+      <Image class="photo" src={headshot ?? painting} alt={headshot ? `Portrait of ${name}` : ''} width={560} height={694} fit="cover" position={headshot ? 'attention' : 'bottom'} quality={86} loading="eager" />
+      <img class="frame" src={gilt} alt="" width={frame.width} height={frame.height} />
+    </div>
+    <div class="text">
+      <p class="summary">{text}</p>
+      {contacts.length > 0 && (
+        <ul class="contacts">
+          {contacts.map((c) => (
+            <li>
+              <a href={c.href} aria-label={c.label} title={c.label} {...(c.icon === 'email' ? {} : { target: '_blank', rel: 'noopener' })}>
+                <Icon name={c.icon} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form method="dialog"><button class="enter">Step into the pond</button></form>
+    </div>
+  </div>
+</dialog>
+<script is:inline>
+  // Runs before first paint: open at the main address, stay closed when
+  // someone comes back to the pond from a gallery.
+  (function (welcome) {
+    const content = welcome.querySelector('.window');
+    // Shrinks the window just enough to fit, so it never needs scrolling.
+    welcome.fit = function () {
+      if (!welcome.open) return;
+      content.style.setProperty('--fit', 1);
+      for (let i = 0, fit = 1; i < 4; i++) {
+        const room = welcome.clientHeight - 24;
+        if (content.offsetHeight <= room) break;
+        fit *= (room / content.offsetHeight) * 0.995;
+        content.style.setProperty('--fit', fit);
+      }
+    };
+    welcome.removeAttribute('open');
+    if (location.hash !== '#pond') welcome.showModal();
+    welcome.fit();
+    document.fonts.ready.then(welcome.fit);
+    addEventListener('resize', welcome.fit);
+  })(document.getElementById('welcome'));
+</script>
+<script>
+  import '../scripts/enter.ts';
+</script>
+
+<style>
+  .welcome {
+    position: fixed; inset: 0; z-index: 500; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0;
+    padding: 0.75rem; place-items: safe center; overflow: hidden auto; color: var(--ink);
+    background: none; /* the pond stays clear behind the window */
+    display: none; opacity: 0;
+  }
+  /* The first visit shows the window at once; motion starts after that */
+  .welcome.ready { transition: opacity 0.45s, display 0.45s allow-discrete, overlay 0.45s allow-discrete; }
+  .welcome::backdrop { background: none; }
+  .welcome[open] { display: grid; opacity: 1; }
+  @starting-style { .welcome.ready[open] { opacity: 0; } }
+
+  /* Everything inside is sized in em, so changing this one size scales the window */
+  .window {
+    position: relative; width: 58em; display: grid; justify-items: center; align-content: start;
+    font-size: calc(var(--fit, 1) * max(0.7rem, min(1.2rem, calc((100vw - 1.5rem) / 58), calc((100dvh - 1.5rem) / var(--tall)))));
+    transition: transform 0.5s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  /* Closing shrinks the window into the small ribbon at the top of the pond */
+  .welcome.ready:not([open]) .window { transform: translate(calc(-50vw + 8rem), calc(-50dvh + 2.4rem)) scale(0.16); }
+  @starting-style {
+    .welcome.ready[open] .window { transform: translate(calc(-50vw + 8rem), calc(-50dvh + 2.4rem)) scale(0.16); }
+  }
+
+  /* A sheet of watercolor paper with a torn edge */
+  .paper { position: absolute; inset: 5.8em 9.7em 0; background: var(--paper-wide) center / 100% 100%; filter: drop-shadow(0 1em 1.6em rgb(14 24 52 / 0.5)); }
+
+  h1 { position: absolute; z-index: 3; inset: 0 0 auto; margin: 0; font-size: 1em; pointer-events: none; filter: drop-shadow(0 0.35em 0.45em rgb(30 38 70 / 0.35)); }
+  h1:focus { outline: none; }
+
+  /* The photo sits behind the frame's opening, tucked slightly under its edge */
+  .portrait { position: relative; z-index: 1; width: 15em; margin-top: 9.1em; filter: drop-shadow(0 0.7em 0.8em rgb(30 26 18 / 0.42)); }
+  .frame { position: relative; display: block; width: 100%; height: auto; }
+  .photo { position: absolute; left: 15.8%; top: 13.7%; width: 68%; height: 72.5%; object-fit: cover; }
+  .portrait::after { /* the frame's shadow on the picture */
+    content: ''; position: absolute; left: 16.2%; top: 14.1%; width: 67.3%; height: 71.8%; box-shadow: inset 0 0.35em 0.5em rgb(0 0 0 / 0.5), inset 0.15em 0 0.35em rgb(0 0 0 / 0.3);
+  }
+
+  .text { position: relative; z-index: 1; width: 33em; padding: 1.1em 0 2.3em; display: grid; justify-items: center; text-align: center; }
+  .summary { margin: 0; font-size: 1.28em; line-height: 1.45; text-wrap: balance; }
+  .contacts { list-style: none; display: flex; justify-content: center; gap: 0.9em; margin: 0.7em 0 0; padding: 0; }
+  .contacts a { display: grid; place-items: center; width: 2.5em; height: 2.5em; min-width: 40px; min-height: 40px; color: var(--ink); transition: color 0.2s, transform 0.2s; }
+  .contacts :global(svg) { width: 1.75em; height: 1.75em; }
+  .contacts a:hover { color: var(--lily); transform: translateY(-2px); }
+  form { margin: 0; }
+  /* One stroke of paint */
+  .enter {
+    margin: 0.55em 0 0; padding: 0.72em 2.5em 0.78em 2.1em; border: 0; cursor: pointer; font: italic 500 1.28em/1.1 var(--display); letter-spacing: 0.01em; color: #fdfaf2;
+    background: var(--stroke) center / 100% 100% no-repeat; transition: transform 0.25s, filter 0.25s;
+  }
+  .enter:hover { transform: scale(1.035) rotate(-0.4deg); filter: brightness(1.14); }
+
+  @media (max-width: 46rem) {
+    .window { width: 21.5em; font-size: calc(var(--fit, 1) * max(0.7rem, min(1.15rem, calc((100vw - 1.2rem) / 21.5), calc((100dvh - 1.5rem) / var(--tall-phone))))); }
+    .paper { inset: 3em 0.4em 0; background-image: var(--paper-tall); }
+    .portrait { width: 11.6em; margin-top: 7.1em; }
+    .text { width: 17.4em; padding: 1em 0 1.9em; }
+    .summary { font-size: 1.12em; } .enter { font-size: 1.2em; }
+  }
+  /* A phone held sideways: very little height, so the portrait goes to the side */
+  @media (max-height: 28rem) and (min-width: 30rem) {
+    .window {
+      width: 46em; grid-template-columns: 17em 1fr; align-items: center;
+      font-size: calc(var(--fit, 1) * max(0.7rem, min(1.05rem, calc((100vw - 1.5rem) / 46), calc((100dvh - 1.5rem) / var(--tall-sideways)))));
+    }
+    .paper { inset: 1.6em 0 0; background-image: var(--paper-wide); }
+    h1 { inset: 0 2.6em auto auto; width: 24em; }
+    .portrait { width: 13em; margin: 3em 0 1.4em; }
+    .text { width: 26em; padding: 8em 0 1.6em; justify-self: start; grid-template-columns: 1fr auto; align-items: center; justify-content: center; }
+    .summary { grid-column: 1 / -1; font-size: 1.1em; } .contacts { justify-self: end; gap: 0.2em; } .enter { font-size: 1.1em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .window, .enter, .contacts a { transition: none; }
+    .welcome.ready:not([open]) .window { transform: none; }
+  }
+</style>

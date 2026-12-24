@@ -1,0 +1,111 @@
+# The upload page at /admin. Field names here must match src/content.config.ts.
+
+backend:
+  name: github
+  repo: joannechenphotos/joannechenphotos.github.io
+  branch: main
+  auth_type: additions
+  base_url: https://SIGN-IN-HELPER.workers.dev # set when the sign-in helper is deployed
+
+app_title: Portfolio editor
+
+# Each project keeps its photos in its own folder; this is only the fallback.
+media_folder: src/content/shared
+public_folder: /src/content/shared
+
+# Runs in her browser before anything is uploaded: shrinks camera files, converts
+# them (iPhone HEIC included) and drops hidden data such as GPS location.
+media_libraries:
+  # Only her own photos: no stock photo or image generator options.
+  stock_assets: false
+  image_creation: false
+  all:
+    slugify_filename: true
+    transformations:
+      raster_image:
+        format: webp
+        quality: 85
+        width: 2400
+        height: 2400
+
+output:
+  omit_empty_optional_fields: true
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+editor:
+  preview: false
+
+collections:
+  - name: projects
+    label: Projects
+    label_singular: Project
+    description: Each project is one flower on the pond.
+    icon: local_florist
+    folder: src/content/projects
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    create: true
+    identifier_field: title
+    summary: '{{title}}'
+    thumbnail: photos
+    fields:
+      - name: title
+        label: Project name
+        widget: string
+      - name: year
+        label: Year
+        widget: string
+        required: false
+        pattern: ['^\d{4}([–-]\d{4})?$', 'Use a year like 2026, or a range like 2024-2026']
+      - name: description
+        label: Short description
+        widget: text
+        required: false
+        hint: A sentence or two, shown above the photos.
+      - name: photos
+        label: Photos
+        widget: image
+        multiple: true
+        choose_url: false
+        hint: Drop in as many as you like. The first photo is the cover. Big camera files are fine, they are resized for you.
+        fields:
+          - src
+          - { name: caption, label: Caption (optional) }
+      - name: flower
+        label: Flower color
+        widget: select
+        default: surprise
+        options:
+          - { label: Surprise me, value: surprise }
+          - { label: Pink, value: pink }
+          - { label: White, value: white }
+          - { label: Yellow, value: yellow }
+          - { label: Coral, value: coral }
+      - name: visible
+        label: Show on the site
+        widget: boolean
+        default: true
+        required: false
+      # Decides which spot on the pond a project gets, so flowers never move.
+      - name: created
+        widget: hidden
+        default: '{{datetime}}'
+
+singletons:
+  - name: welcome
+    label: Welcome page
+    icon: palette
+    file: src/content/welcome/welcome.yml
+    media_folder: ''
+    public_folder: ''
+    fields:
+      - { name: name, label: Your name, widget: string, hint: Shown on the ribbon banner. }
+      - { name: headshot, label: Headshot, widget: image, required: false, choose_url: false, hint: 'Shown in the gold frame. An upright photo fits best.' }
+      - { name: summary, label: About you, widget: text, maxlength: 400, hint: 'Two to four sentences, up to 400 characters, so it fits on the page.' }
+      - { name: email, label: Email address, widget: string, required: false, hint: 'Visible to everyone, so a work address is best. Leave blank to hide the icon.', pattern: ['^[^@\s]+@[^@\s]+\.[^@\s]+$', 'That does not look like an email address'] }
+      - { name: instagram, label: Instagram link, widget: string, required: false, hint: 'Your profile link, starting with https://', pattern: ['^https://', 'Paste the full link, starting with https://'] }
+      - { name: linkedin, label: LinkedIn link, widget: string, required: false, hint: 'Your profile link, starting with https://', pattern: ['^https://', 'Paste the full link, starting with https://'] }
