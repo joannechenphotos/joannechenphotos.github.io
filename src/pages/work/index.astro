@@ -3,7 +3,12 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { getProjects, link } from '../../lib/projects';
 
-const projects = (await getProjects()).reverse();
+// Each cover follows the shape of its photo: wide for landscape, tall for
+// portrait and square.
+const projects = (await getProjects()).reverse().map((p) => {
+  const cover = p.photos[0].src;
+  return { ...p, cover, shape: cover.width > cover.height ? 'landscape' : 'portrait' };
+});
 ---
 
 <Base title="All projects">
@@ -14,9 +19,9 @@ const projects = (await getProjects()).reverse();
     <ul>
       {
         projects.map((p) => (
-          <li>
+          <li class={p.shape}>
             <a href={link(`work/${p.slug}/`)}>
-              <Image src={p.photos[0].src} alt="" width={800} widths={[400, 800]} sizes="(min-width: 40rem) 22rem, 92vw" quality={78} />
+              <Image src={p.cover} alt="" width={800} widths={[400, 800, 1200]} sizes={`(min-width: 40rem) ${p.shape === 'landscape' ? 33 : 18}rem, 92vw`} quality={78} />
               <span class="title">{p.title}</span>
               {p.year && <span class="year">{p.year}</span>}
             </a>
@@ -30,9 +35,16 @@ const projects = (await getProjects()).reverse();
 <style>
   .bar, main { max-width: 74rem; margin: 0 auto; padding: 1.25rem; }
   h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 0.5rem 0 1.5rem; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2rem 1.5rem; }
+  .landscape { --ratio: 1.5; }
+  .portrait { --ratio: 0.8; --focus: 25%; } /* keeps heads in the frame */
+  li { flex: 1 1 100%; }
+  /* Widths follow the shapes, so every cover in a row has the same height. */
+  @media (min-width: 40rem) {
+    li { flex: calc(var(--ratio) * 10) 1 calc(var(--ratio) * 17rem); max-width: calc(var(--ratio) * 22rem); }
+  }
   li a { display: block; text-decoration: none; }
-  li img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  li img { display: block; width: 100%; aspect-ratio: var(--ratio); object-fit: cover; object-position: 50% var(--focus, 50%); }
   .title { font-style: italic; font-size: 1.35rem; display: inline-block; margin-top: 0.6rem; }
   .year { color: var(--ink-soft); margin-left: 0.6rem; }
   li a:hover .title { text-decoration: underline; }
