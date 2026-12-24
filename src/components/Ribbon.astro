@@ -21,7 +21,7 @@ const size = (room: number, max: number) => Math.min(max, room / ems).toFixed(1)
 
 const shapes = [
   { key: 'wide', box: '0 0 1700 560', path: 'M280 226 Q850 30 1420 226', size: size(980, 122) },
-  { key: 'compact', box: '0 0 900 280', path: 'M112 112 Q450 192 788 112', size: size(575, 94) },
+  { key: 'compact', box: '0 0 900 280', path: 'M112 134 Q450 54 788 134', size: size(575, 94) },
 ].filter((s) => shape === 'fit' || s.key === 'compact');
 const id = `ribbon-${shape}`;
 ---

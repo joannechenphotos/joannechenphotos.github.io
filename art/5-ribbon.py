@@ -57,10 +57,11 @@ def ribbon(W,H,x0,x1,y0,th,sag,mid,thick,notch,fold,out,width):
         s.lay([(W-a,b) for a,b in tri] if side else tri,.52)
     s.lay(band(W,x0,x1,y0,th,sag),-.03,lambda xx,yy: .10*np.exp(-(xx-x0)/26)+.10*np.exp(-(x1-xx)/26))
     return s.save(out,width)
-# Phones. This random state repeats the exact ribbon that was approved.
+# Phones. This random state repeats the exact watercolor that was approved.
+# The negative sag arches it upward, to match the ribbon for computers.
 rng.bit_generator.state={'bit_generator':'PCG64','state':{'state': 123296894156406895132868141559615306109, 'inc': 107380763063501882780682104722903054727},'has_uint32':0,'uinteger':0}
-comp=ribbon(900,280,112,788,36,140,40,
-  mid=[(16,190),(60,178),(120,170),(180,172)],thick=[(16,104),(60,112),(120,120),(180,124)],notch=(52,186),fold=58,out='out/ribbon-compact.png',width=1100)
+comp=ribbon(900,280,112,788,58,140,-40,
+  mid=[(16,212),(60,200),(120,192),(180,194)],thick=[(16,104),(60,112),(120,120),(180,124)],notch=(52,208),fold=58,out='out/ribbon-compact.png',width=1100)
 
 # Computers: an arched ribbon that folds back twice on each side. The folded
 # pieces bend a little, the way cloth does when it turns over.
