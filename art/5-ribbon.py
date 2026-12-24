@@ -3,6 +3,7 @@ import cv2, numpy as np
 SS=2                                             # drawn at double size, then reduced
 rng=np.random.default_rng(1906)
 CALM=1.                                          # below 1 softens the watercolor patches
+WOB,ROUND=3.2,4.2                                # edge wobble and corner rounding; lower is straighter
 def noise(h,w,scale,oct=3):
     o=np.zeros((h,w),np.float32); amp=1
     for k in range(oct):
@@ -19,9 +20,9 @@ class Sheet:
     def lay(s,poly,shade=0.,grad=None):
         m=np.zeros((s.H,s.W),np.uint8); cv2.fillPoly(m,[np.round(np.array(poly)*SS*16).astype(np.int32)],255,cv2.LINE_AA,4)
         # a hand-cut edge, not a ruler-straight one
-        yy,xx=np.mgrid[0:s.H,0:s.W].astype(np.float32); wob=3.2*SS
+        yy,xx=np.mgrid[0:s.H,0:s.W].astype(np.float32); wob=WOB*SS
         m=cv2.remap(m,xx+(noise(s.H,s.W,46*SS,2)-.5)*wob,yy+(noise(s.H,s.W,46*SS,2)-.5)*wob,cv2.INTER_LINEAR)
-        b=cv2.GaussianBlur(m.astype(np.float32)/255,(0,0),4.2*SS); m=(sm(.40,.60,b)*255).astype(np.uint8)   # soften corners
+        b=cv2.GaussianBlur(m.astype(np.float32)/255,(0,0),ROUND*SS); m=(sm(.40,.60,b)*255).astype(np.uint8)   # soften corners
         m=np.clip((cv2.GaussianBlur(b,(0,0),.6*SS)-.5)*9*SS/2+.5,0,1); m=(m*255).astype(np.uint8)
         dist=cv2.distanceTransform((m>127).astype(np.uint8),cv2.DIST_L2,5)/SS
         wash=sm(.42,.66,noise(s.H,s.W,120*SS,3)); n=noise(s.H,s.W,210*SS,3); pool=sm(.50,.535,n)
@@ -61,38 +62,37 @@ rng.bit_generator.state={'bit_generator':'PCG64','state':{'state': 1232968941564
 comp=ribbon(900,280,112,788,36,140,40,
   mid=[(16,190),(60,178),(120,170),(180,172)],thick=[(16,104),(60,112),(120,120),(180,124)],notch=(52,186),fold=58,out='out/ribbon-compact.png',width=1100)
 
-# Computers: an arched ribbon that folds back twice on each side.
-def path(cmds,n=26):
-    """Points along a path of straight lines and curves: ('L',p) or ('C',c1,c2,p)."""
-    pts=[cmds[0]]
-    for c in cmds[1:]:
-        p0=np.array(pts[-1],float)
-        if c[0]=='L': pts.append(tuple(c[1])); continue
-        a,b,d=[np.array(q,float) for q in c[1:]]
-        for t in np.linspace(0,1,n)[1:]: pts.append(tuple((1-t)**3*p0+3*(1-t)**2*t*a+3*(1-t)*t*t*b+t**3*d))
-    return pts
-rng=np.random.default_rng(1899); CALM=.62
+# Computers: an arched ribbon that folds back twice on each side. The folded
+# pieces bend a little, the way cloth does when it turns over.
+def arc(p,q,dx=0.,dy=0.,n=16):
+    """Points from p to q, pushed sideways (dx) or down (dy) most in the middle."""
+    t=np.linspace(0,1,n)[:-1]; k=4*t*(1-t)
+    return list(zip(p[0]+(q[0]-p[0])*t+dx*k, p[1]+(q[1]-p[1])*t+dy*k))
+rng=np.random.default_rng(1899); CALM=.62; WOB,ROUND=1.3,2.0
 W,H=1700,560
 s=Sheet(W,H)
 X0,X1,Y0,TH,RISE=268,1432,136,182,100
-def along(xx,yy,p,q):                            # 0 at p, 1 at q
-    p,q=np.array(p,float),np.array(q,float); d=q-p; return np.clip(((xx-p[0])*d[0]+(yy-p[1])*d[1])/(d@d),0,1)
-bump=lambda t,c,w: np.exp(-((t-c)/w)**2)
+SLOPE=.25                                        # how steeply the folded pieces run
+M1=(168,204); M4=(189,360)                       # the middle piece's outer edge, parallel to the front's end
+mid_y=lambda x,p: p[1]+(x-p[0])*SLOPE            # its top (from M1) and bottom (from M4) edges
+TIP,TW,TS=22,172,.12                             # the loose end: where it stops, its width, its slope
+tail_y=lambda x,top: 268+(0 if top else TW)+(x-TIP)*TS
+FA,FB=267,372                                    # where each fold turns under
+SAG,LIFT=9,-8                                    # the loose end sags, the middle piece arches
 for side in (0,1):
     m=(lambda pts: [(W-a,b) for a,b in pts]) if side else (lambda pts: pts)
     X=(lambda xx: W-xx) if side else (lambda xx: xx)
-    # 1. the loose end, with its notch
-    tail=path([(196,364),('C',(150,392),(92,350),(24,336)),('C',(48,372),(66,398),(84,424)),('C',(60,452),(40,480),(22,514)),('C',(104,492),(170,540),(252,520)),('C',(300,506),(300,440),(262,400)),('L',(196,364))])
-    s.lay(m(tail),0,lambda xx,yy: .42*sm(160,262,X(xx))+.10*bump(X(xx),128,40))
-    # 2. where it curls under the middle piece
-    curl=path([(176,352),('C',(214,384),(262,392),(300,392)),('C',(322,430),(304,500),(252,520)),('C',(214,506),(226,452),(212,424)),('C',(204,402),(186,380),(176,352))])
-    s.lay(m(curl),.10,lambda xx,yy: .56*sm(.62,.0,along(X(xx),yy,(214,372),(290,470)))+.12*bump(along(X(xx),yy,(214,372),(290,470)),.98,.16))
+    # 1. the loose end, with its notch; the tip lifts a little
+    t1,t2=(TIP,tail_y(TIP,1)-7),(TIP,tail_y(TIP,0)-7); notch=(TIP+66,tail_y(TIP+66,1)+TW/2-3)
+    s.lay(m(arc((FA,tail_y(FA,1)),t1,dy=SAG)+arc(t1,notch,dy=3)+arc(notch,t2,dy=-3)+arc(t2,(FA,tail_y(FA,0)),dy=SAG)+[(FA,tail_y(FA,0))]),0,
+          lambda xx,yy: .40*sm(150,FA,X(xx))+.07*np.exp(-((X(xx)-95)/38)**2))
+    # 2. the shaded underside where it turns under the middle piece
+    s.lay(m([(M4[0]-3,M4[1]-5),(FA,mid_y(FA,M4)-14)]+arc((FA,tail_y(FA,0)),(M4[0]-3,M4[1]-5),dx=-5,dy=4)),.50)
     # 3. the middle piece, a step behind the front
-    mid=path([(150,206),('C',(196,214),(238,232),(300,246)),('L',(452,330)),('C',(452,392),(428,420),(388,428)),('C',(318,424),(238,392),(176,352)),('C',(166,300),(158,254),(150,206))])
-    s.lay(m(mid),.02,lambda xx,yy: .50*sm(206,300,X(xx))*sm(450,300,yy)+.13*bump(along(X(xx),yy,(160,270),(400,400)),.30,.10)+.10*sm(.75,1.,along(X(xx),yy,(200,300),(410,420))))
-    # 4. where that curls under the front
-    curl=path([(292,318),('C',(330,300),(400,284),(462,272)),('C',(488,316),(470,400),(388,428)),('C',(338,414),(352,376),(330,352)),('C',(318,338),(300,330),(292,318))])
-    s.lay(m(curl),.10,lambda xx,yy: .56*sm(.62,.0,along(X(xx),yy,(350,290),(430,390)))+.12*bump(along(X(xx),yy,(350,290),(430,390)),.98,.16))
+    s.lay(m(arc(M1,(340,mid_y(340,M1)),dy=LIFT)+arc((340,mid_y(340,M1)),(FB,mid_y(FB,M4)))+arc((FB,mid_y(FB,M4)),M4,dy=LIFT)+arc(M4,M1,dx=-4)),.04,
+          lambda xx,yy: .34*sm(236,300,X(xx))+.06*np.exp(-((X(xx)-215)/26)**2))
+    # 4. the shaded underside where that turns under the front
+    s.lay(m([(X0+20,Y0+TH-8),(FB,Y0+TH-34)]+arc((FB,mid_y(FB,M4)),(X0+20,Y0+TH-8),dx=-5,dy=4)),.50)
 # 5. the front, arched like a bridge
 u=np.linspace(-1,1,80); c=(X0+X1)/2; h=(X1-X0)/2
 top=[(c+v*h,Y0-RISE*(1-v*v)) for v in u]; bot=[(c+v*(h-24),Y0+TH-RISE*(1-v*v)*.93) for v in u[::-1]]

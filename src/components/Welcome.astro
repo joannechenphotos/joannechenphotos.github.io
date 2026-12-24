@@ -3,10 +3,9 @@ import { Image, getImage } from 'astro:assets';
 import { getWelcome } from '../lib/projects';
 import Icon from './Icon.astro';
 import Ribbon from './Ribbon.astro';
-import frame from '../assets/fine-art/frame.webp';
+import vine from '../assets/fine-art/vine-border.webp';
 import paperWide from '../assets/fine-art/paper-wide.webp';
 import paperTall from '../assets/fine-art/paper-tall.webp';
-import stroke from '../assets/fine-art/stroke.webp';
 import painting from '../assets/pond/pond.webp';
 
 const { name, summary, headshot, email, instagram, linkedin } = await getWelcome();
@@ -16,27 +15,27 @@ const contacts = [
   linkedin && { icon: 'linkedin' as const, label: `${name} on LinkedIn`, href: linkedin },
 ].filter((c) => !!c);
 const text = summary.trim();
-const gilt = (await getImage({ src: frame, format: 'webp', width: 840, quality: 84 })).src;
+const border = (await getImage({ src: vine, format: 'webp', width: 1100, quality: 86 })).src;
 
 // How tall the window is, in units of its own text size, for each layout. The
 // text size is then chosen so the window fits on screen without scrolling. The
 // script below corrects any small error in this estimate.
 const lines = (perLine: number) => Math.ceil(text.length / perLine);
-const tall = 37.8 + 1.9 * lines(62);
-const tallPhone = 31.5 + 1.65 * lines(31);
+const tall = 38.4 + 1.9 * lines(62);
+const tallPhone = 32 + 1.65 * lines(31);
 const tallSideways = 15.5 + 1.55 * lines(44);
 ---
 
 <dialog
   class="welcome" id="welcome" open aria-labelledby="welcome-name"
-  style={`--paper-wide: url(${paperWide.src}); --paper-tall: url(${paperTall.src}); --stroke: url(${stroke.src}); --tall: ${tall}; --tall-phone: ${tallPhone}; --tall-sideways: ${tallSideways}`}
+  style={`--paper-wide: url(${paperWide.src}); --paper-tall: url(${paperTall.src}); --tall: ${tall}; --tall-phone: ${tallPhone}; --tall-sideways: ${tallSideways}`}
 >
   <div class="window">
     <div class="paper"></div>
     <h1 id="welcome-name" tabindex="-1" autofocus><Ribbon name={name} /></h1>
     <div class="portrait">
-      <Image class="photo" src={headshot ?? painting} alt={headshot ? `Portrait of ${name}` : ''} width={560} height={694} fit="cover" position={headshot ? 'attention' : 'bottom'} quality={86} loading="eager" />
-      <img class="frame" src={gilt} alt="" width={frame.width} height={frame.height} />
+      <Image class="photo" src={headshot ?? painting} alt={headshot ? `Portrait of ${name}` : ''} width={640} height={800} fit="cover" position={headshot ? 'attention' : 'bottom'} quality={86} loading="eager" />
+      <img class="vine" src={border} alt="" width={vine.width} height={vine.height} />
     </div>
     <div class="text">
       <p class="summary">{text}</p>
@@ -85,7 +84,9 @@ const tallSideways = 15.5 + 1.55 * lines(44);
 <style>
   .welcome {
     position: fixed; inset: 0; z-index: 500; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0;
-    padding: 0.75rem; place-items: safe center; overflow: hidden auto; color: var(--ink);
+    padding: 0.75rem; place-items: safe center; overflow: hidden auto;
+    --cream: #f5eedc; --gilt: #d2b475; /* lettering, and the brass of the nameplate */
+    color: var(--cream);
     background: none; /* the pond stays clear behind the window */
     display: none; opacity: 0;
   }
@@ -107,38 +108,40 @@ const tallSideways = 15.5 + 1.55 * lines(44);
     .welcome.ready[open] .window { transform: translate(calc(-50vw + 8rem), calc(-50dvh + 2.4rem)) scale(0.16); }
   }
 
-  /* A sheet of watercolor paper with a torn edge */
+  /* A sheet of deep teal watercolor paper with a torn edge */
   .paper { position: absolute; inset: 5.8em 9.7em 0; background: var(--paper-wide) center / 100% 100%; filter: drop-shadow(0 1em 1.6em rgb(14 24 52 / 0.5)); }
 
   h1 { position: absolute; z-index: 3; inset: 0 0 auto; margin: 0; font-size: 1em; pointer-events: none; filter: drop-shadow(0 0.35em 0.45em rgb(30 38 70 / 0.35)); }
   h1:focus { outline: none; }
 
-  /* The photo sits behind the frame's opening, tucked slightly under its edge */
-  .portrait { position: relative; z-index: 1; width: 15em; margin-top: 9.1em; filter: drop-shadow(0 0.7em 0.8em rgb(30 26 18 / 0.42)); }
-  .frame { position: relative; display: block; width: 100%; height: auto; }
-  .photo { position: absolute; left: 15.8%; top: 13.7%; width: 68%; height: 72.5%; object-fit: cover; }
-  .portrait::after { /* the frame's shadow on the picture */
-    content: ''; position: absolute; left: 16.2%; top: 14.1%; width: 67.3%; height: 71.8%; box-shadow: inset 0 0.35em 0.5em rgb(0 0 0 / 0.5), inset 0.15em 0 0.35em rgb(0 0 0 / 0.3);
-  }
+  /* The photo lies under a vine: its stem runs along the photo's edge, and the inner leaves lie over it */
+  .portrait { position: relative; z-index: 1; width: 16.5em; margin-top: 7.5em; }
+  .vine { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 0.3em 0.4em rgb(4 20 26 / 0.45)); }
+  .photo { position: absolute; left: 13.64%; top: 11.54%; width: 72.73%; height: 76.92%; object-fit: cover; box-shadow: 0 0.6em 1.2em rgb(4 20 26 / 0.45); }
 
   .text { position: relative; z-index: 1; width: 33em; padding: 1.1em 0 2.3em; display: grid; justify-items: center; text-align: center; }
   .summary { margin: 0; font-size: 1.28em; line-height: 1.45; text-wrap: balance; }
   .contacts { list-style: none; display: flex; justify-content: center; gap: 0.9em; margin: 0.7em 0 0; padding: 0; }
-  .contacts a { display: grid; place-items: center; width: 2.5em; height: 2.5em; min-width: 40px; min-height: 40px; color: var(--ink); transition: color 0.2s, transform 0.2s; }
+  .contacts a { display: grid; place-items: center; width: 2.5em; height: 2.5em; min-width: 40px; min-height: 40px; color: var(--cream); transition: color 0.2s, transform 0.2s; }
   .contacts :global(svg) { width: 1.75em; height: 1.75em; }
-  .contacts a:hover { color: var(--lily); transform: translateY(-2px); }
+  .contacts a:hover { color: var(--gilt); transform: translateY(-2px); }
   form { margin: 0; }
-  /* One stroke of paint */
+  /* A small brass nameplate, like the ones under paintings in a museum */
   .enter {
-    margin: 0.55em 0 0; padding: 0.72em 2.5em 0.78em 2.1em; border: 0; cursor: pointer; font: italic 500 1.28em/1.1 var(--display); letter-spacing: 0.01em; color: #fdfaf2;
-    background: var(--stroke) center / 100% 100% no-repeat; transition: transform 0.25s, filter 0.25s;
+    display: block; min-height: 44px; margin: 0.7em 0 0; padding: 0.68em 1.9em 0.76em; border: 0; border-radius: 1px; cursor: pointer;
+    font: italic 500 1.28em/1.1 var(--display); letter-spacing: 0.015em; color: #123840; background: var(--gilt);
+    box-shadow: inset 0 0 0 0.2em var(--gilt), inset 0 0 0 calc(0.2em + 1px) rgb(18 56 64 / 0.5), 0 0.15em 0.4em rgb(4 14 12 / 0.45);
+    transition: background-color 0.2s, box-shadow 0.2s;
   }
-  .enter:hover { transform: scale(1.035) rotate(-0.4deg); filter: brightness(1.14); }
+  .enter:hover { --gilt: #ecd59d; }
+  .enter:active { --gilt: #c4a565; }
+  /* The site's focus color would disappear on the dark paper */
+  .welcome :is(a, button):focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; border-radius: 1px; }
 
   @media (max-width: 46rem) {
     .window { width: 21.5em; font-size: calc(var(--fit, 1) * max(0.7rem, min(1.15rem, calc((100vw - 1.2rem) / 21.5), calc((100dvh - 1.5rem) / var(--tall-phone))))); }
     .paper { inset: 3em 0.4em 0; background-image: var(--paper-tall); }
-    .portrait { width: 11.6em; margin-top: 7.1em; }
+    .portrait { width: 13em; margin-top: 5.6em; }
     .text { width: 17.4em; padding: 1em 0 1.9em; }
     .summary { font-size: 1.12em; } .enter { font-size: 1.2em; }
   }
@@ -151,7 +154,7 @@ const tallSideways = 15.5 + 1.55 * lines(44);
     .paper { inset: 1.6em 0 0; background-image: var(--paper-wide); }
     h1 { inset: 0 2.6em auto auto; width: 24em; }
     .portrait { width: 13em; margin: 3em 0 1.4em; }
-    .text { width: 26em; padding: 8em 0 1.6em; justify-self: start; grid-template-columns: 1fr auto; align-items: center; justify-content: center; }
+    .text { width: 26em; padding: 8em 0 1.6em; justify-self: start; grid-template-columns: 1fr auto; column-gap: 1em; align-items: center; justify-content: center; }
     .summary { grid-column: 1 / -1; font-size: 1.1em; } .contacts { justify-self: end; gap: 0.2em; } .enter { font-size: 1.1em; }
   }
   @media (prefers-reduced-motion: reduce) {

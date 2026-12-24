@@ -8,11 +8,11 @@ Scan: <https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_193
 3. `3-compose.py` pairs blossoms with pads, makes the white and yellow versions, and draws the water mask.
 4. `4-export.py` writes the finished images to `src/assets/pond/`.
 5. `5-ribbon.py` paints the two ribbons. They are original artwork, drawn in code; the name on them is live text.
-6. `6-paper.py` paints the watercolor paper and the brushstroke button.
-7. `7-frame.py` cuts the gilt frame out of its background.
+6. `6-paper.py` paints the dark green watercolor paper behind the welcome text.
+7. `9-split.py` splits each botanical plate into its separate plants, in `art/scan/botanical/plants/`. None of these is used on the site at present; they are kept for review.
+8. `10-vine.py` grows the vine border around the portrait from two stem drawings.
 
-The frame is from the Minneapolis Institute of Art, 98.213, 19th century, and held Manet's *The Smoker*. Public domain.
-Photo: <https://commons.wikimedia.org/wiki/File:Frame_-_98.213_-_Minneapolis_Institute_of_Arts.jpg>
+The plants and stems come from Art Nouveau plates; every source is listed in `botanical-credits.md`.
 
-You only need these to change the artwork. To run them: save the scan as `art/scan/monet.jpg` and the frame photo as `art/scan/frame.jpg`, create `art/out/`,
+You only need these to change the artwork. To run them: save the scan as `art/scan/monet.jpg`, create `art/out/`,
 run `pip install numpy opencv-python-headless`, then run the scripts in order from inside `art/`.

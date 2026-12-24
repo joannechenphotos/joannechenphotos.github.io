@@ -6,6 +6,7 @@ import { lilyFor } from '../lib/lilies';
 import spots from '../data/pond.json';
 import painting from '../assets/pond/pond.webp';
 import small from '../assets/pond/pond-small.webp';
+import mask from '../assets/pond/water-mask.webp';
 
 const { name } = await getWelcome();
 const all = await getProjects();
@@ -30,6 +31,7 @@ const depth = (y: number) => (0.52 + (y / 100) * 0.58).toFixed(3);
 
 <section class="pond" id="pond" aria-label="Projects" style={`--small: url(${small.src}); --rows: ${Math.max(0, ...flowers.map((f) => f.phone.row)) + 1}`}>
   <Image class="painting" src={painting} alt="" format="webp" widths={[1200, 1900, 2600]} width={1900} sizes="max(100vw, 104svh)" quality={72} loading="eager" />
+  <canvas class="water" data-mask={mask.src} aria-hidden="true"></canvas>
   <header>
     <button class="mini" commandfor="welcome" command="show-modal" title={`About ${name}`}><span class="visually-hidden">About </span><Ribbon name={name} shape="compact" /></button>
     <nav aria-label="Site">
@@ -37,8 +39,8 @@ const depth = (y: number) => (0.52 + (y / 100) * 0.58).toFixed(3);
     </nav>
   </header>
   <ul class="flowers">
-    {flowers.map(({ project, lily, desk, phone }) => (
-      <li class:list={{ low: desk.y > 72 }} style={`--x:${desk.x}%;--y:${desk.y}%;--s:${depth(desk.y)};--px:${phone.x}%;--row:${phone.row};--z:${Math.round(desk.y)}`}>
+    {flowers.map(({ project, lily, desk, phone }, i) => (
+      <li class:list={{ low: desk.y > 72 }} style={`--x:${desk.x}%;--y:${desk.y}%;--s:${depth(desk.y)};--px:${phone.x}%;--row:${phone.row};--z:${Math.round(desk.y)};--bob:${-((i * 2.6) % 7).toFixed(1)}s`}>
         <a href={link(`work/${project.slug}/`)}>
           <Image src={lily} alt="" width={320} loading="eager" />
           <span class="label">{project.title}</span>
@@ -48,12 +50,18 @@ const depth = (y: number) => (0.52 + (y / 100) * 0.58).toFixed(3);
   </ul>
   {flowers.length === 0 && <p class="empty">The first flower is about to bloom.</p>}
 </section>
+<script>
+  import '../scripts/water.ts';
+</script>
 
 <style>
   .pond { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; isolation: isolate;
     /* a small copy shows until the full painting has loaded */
     background: var(--pond) var(--small) 50% 72% / cover; }
   .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; z-index: -1; }
+  /* The moving water lies over the still painting and fades in once it is drawn */
+  .water { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; }
+  .water.moving { opacity: 1; transition: opacity 1.2s; }
   header {
     position: absolute; inset: 0 0 auto; z-index: 200; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
     padding: 0.6rem clamp(0.8rem, 2.4vw, 1.8rem) 2.4rem; color: #fff9ea; background: linear-gradient(rgb(22 34 66 / 0.62), rgb(22 34 66 / 0));
@@ -72,6 +80,15 @@ const depth = (y: number) => (0.52 + (y / 100) * 0.58).toFixed(3);
   li a { display: block; position: relative; text-decoration: none; outline: none; }
   li a:focus-visible img { filter: drop-shadow(0 0 3px #fff9ea) drop-shadow(0 0 10px #fff9ea); }
   li img { display: block; width: 100%; height: auto; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  /* Flowers ride the swell, each in its own time */
+  @media (prefers-reduced-motion: no-preference) {
+    li img { animation: bob 7s ease-in-out var(--bob) infinite alternate; }
+  }
+  @keyframes bob {
+    0% { translate: -0.8px 1.6px; rotate: -0.7deg; }
+    45% { translate: 0.9px -0.6px; rotate: 0.3deg; }
+    100% { translate: 0.2px -1.8px; rotate: 0.8deg; }
+  }
   li a:hover img, li a:focus-visible img { transform: scale(1.09) translateY(-3%); }
   .label {
     position: absolute; left: 50%; top: calc(100% + 0.25rem); transform: translate(-50%, -0.3rem); width: max-content; max-width: 13rem;
