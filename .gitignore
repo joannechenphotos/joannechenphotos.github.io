@@ -5,3 +5,7 @@ dist/
 .env*
 art/scan/
 art/out/
+
+# Sign-in helper (Cloudflare Worker): local state and local secrets, never committed
+.wrangler/
+.dev.vars

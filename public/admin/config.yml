@@ -5,7 +5,7 @@ backend:
   repo: joannechenphotos/joannechenphotos.github.io
   branch: main
   auth_type: additions
-  base_url: https://SIGN-IN-HELPER.workers.dev # set when the sign-in helper is deployed
+  base_url: https://portfolio-sign-in.gunjanadya.workers.dev
 
 app_title: Portfolio editor
 
